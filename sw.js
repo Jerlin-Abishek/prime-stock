@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prime-stock-pwa-v2';
+const CACHE_NAME = 'prime-stock-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

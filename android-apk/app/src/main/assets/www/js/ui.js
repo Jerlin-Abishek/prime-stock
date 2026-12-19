@@ -1,18 +1,13 @@
-// Prime Stock — Minimal UX Controller, PWA & Drive Sync
+// Prime Stock — Minimal UX Controller, PWA & Silent Auto-Sync
 import { store, getNowLocalInput } from './store.js';
 import { exportToExcel } from './excel.js';
-import {
-  loadDriveConfig,
-  saveDriveConfig,
-  pullFromDrive,
-  pushToDrive,
-  saveExcelBackupToDrive,
-  buildTeamShareLink
-} from './driveSync.js';
+import { getSyncEndpoint, pullFromDrive, pushToDrive } from './driveSync.js';
 
 let activeTab = 'All';
-let driveConfig = loadDriveConfig();
+let syncUrl = getSyncEndpoint();
 let autoSyncTimer = null;
+let isSyncing = false;
+let isApplyingRemote = false;
 let toastTimer = null;
 let pendingConfirmFn = null;
 let deferredInstallPrompt = null;
@@ -234,30 +229,18 @@ function renderHistory() {
     .join('');
 }
 
-function renderDriveStatus() {
+function renderDriveStatus(label = '') {
   const dot = document.getElementById('driveStatusDot');
-  const linksBox = document.getElementById('driveLinksBox');
-  const sheetLink = document.getElementById('openGoogleSheetLink');
-  const excelLink = document.getElementById('directDriveExcelLink');
-  const syncedLabel = document.getElementById('lastSyncedLabel');
+  const statusText = document.getElementById('autoSaveStatusText');
 
-  if (driveConfig.scriptUrl) {
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-    dot.title = 'Google Drive Connected';
+  if (syncUrl) {
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+    dot.title = label || 'Auto-save connected';
+    if (statusText) statusText.textContent = label || 'Auto-save enabled';
   } else {
-    dot.className = 'w-2 h-2 rounded-full bg-slate-300';
-    dot.title = 'Local Mode';
-  }
-
-  if (driveConfig.sheetUrl || driveConfig.excelDownloadUrl) {
-    linksBox.classList.remove('hidden');
-    sheetLink.href = driveConfig.sheetUrl || '#';
-    sheetLink.classList.toggle('hidden', !driveConfig.sheetUrl);
-    excelLink.href = driveConfig.excelDownloadUrl || '#';
-    excelLink.classList.toggle('hidden', !driveConfig.excelDownloadUrl);
-    syncedLabel.textContent = driveConfig.lastSyncedAt ? `Synced ${driveConfig.lastSyncedAt}` : '';
-  } else {
-    linksBox.classList.add('hidden');
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+    dot.title = 'Auto-save enabled';
+    if (statusText) statusText.textContent = 'Auto-save enabled';
   }
 }
 
@@ -287,20 +270,34 @@ function renderAll() {
   renderTeamEmails();
 }
 
-// ==================== AUTO-SYNC ====================
-function scheduleAutoSync() {
-  if (!driveConfig.scriptUrl || !driveConfig.autoSync) return;
+// ==================== SILENT AUTO-PUSH & AUTO-PULL ====================
+function scheduleAutoPush() {
+  if (!syncUrl || isApplyingRemote) return;
   if (autoSyncTimer) clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(async () => {
+    isSyncing = true;
     try {
-      const res = await pushToDrive(driveConfig.scriptUrl, store.state);
-      driveConfig.sheetUrl = res.sheetUrl || driveConfig.sheetUrl;
-      driveConfig.excelDownloadUrl = res.excelDownloadUrl || driveConfig.excelDownloadUrl;
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-    } catch (_) {}
-  }, 1200);
+      await pushToDrive(syncUrl, store.state);
+      renderDriveStatus(`Auto-saved ${new Date().toLocaleTimeString()}`);
+    } catch (_) {
+      // Safe local persistence already saved
+    } finally {
+      isSyncing = false;
+    }
+  }, 800);
+}
+
+async function autoPullLatest() {
+  if (!syncUrl || isSyncing) return;
+  try {
+    const res = await pullFromDrive(syncUrl);
+    if (res?.data?.items?.length) {
+      isApplyingRemote = true;
+      store.replaceAll(res.data);
+      isApplyingRemote = false;
+      renderDriveStatus(`Synced ${new Date().toLocaleTimeString()}`);
+    }
+  } catch (_) {}
 }
 
 // ==================== MODALS ====================
@@ -435,8 +432,6 @@ function openEditModal(itemId) {
 }
 
 function openDriveModal() {
-  document.getElementById('driveScriptUrlInput').value = driveConfig.scriptUrl || '';
-  document.getElementById('autoSyncToggle').checked = driveConfig.autoSync !== false;
   renderDriveStatus();
   renderTeamEmails();
   document.getElementById('driveModal').classList.remove('hidden');
@@ -644,18 +639,16 @@ function bindEvents() {
   });
 
   // Excel (.xlsx)
-  const doExport = () => {
+  document.getElementById('exportExcelBtn').addEventListener('click', () => {
     try {
       const file = exportToExcel(store.state);
       showToast(`Downloaded ${file}`);
     } catch (err) {
       showToast(err.message);
     }
-  };
-  document.getElementById('exportExcelBtn').addEventListener('click', doExport);
-  document.getElementById('modalExportExcelBtn').addEventListener('click', doExport);
+  });
 
-  // Drive & Team
+  // Team Gmail Modal (Gmail add/remove only — auto-sync runs silently)
   document.getElementById('openDriveModalBtn').addEventListener('click', openDriveModal);
   document.getElementById('closeDriveModalBtn').addEventListener('click', () => document.getElementById('driveModal').classList.add('hidden'));
 
@@ -664,7 +657,7 @@ function bindEvents() {
     try {
       store.addTeamEmail(document.getElementById('teamEmailInput').value);
       document.getElementById('teamEmailInput').value = '';
-      showToast('Gmail added');
+      showToast('Gmail connected');
     } catch (err) {
       showToast(err.message);
     }
@@ -673,88 +666,6 @@ function bindEvents() {
   document.getElementById('teamEmailList').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-remove-email]');
     if (btn) store.removeTeamEmail(btn.dataset.removeEmail);
-  });
-
-  document.getElementById('saveDriveUrlBtn').addEventListener('click', async () => {
-    const url = document.getElementById('driveScriptUrlInput').value.trim();
-    driveConfig.scriptUrl = url;
-    driveConfig.autoSync = document.getElementById('autoSyncToggle').checked;
-    saveDriveConfig(driveConfig);
-    renderDriveStatus();
-    if (!url) return showToast('Disconnected');
-    showToast('Connecting...');
-    try {
-      const res = await pushToDrive(url, store.state);
-      driveConfig.sheetUrl = res.sheetUrl || '';
-      driveConfig.excelDownloadUrl = res.excelDownloadUrl || '';
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-      showToast('Connected to Google Drive');
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  document.getElementById('autoSyncToggle').addEventListener('change', (e) => {
-    driveConfig.autoSync = e.target.checked;
-    saveDriveConfig(driveConfig);
-  });
-
-  document.getElementById('syncPullBtn').addEventListener('click', async () => {
-    if (!driveConfig.scriptUrl) return showToast('Connect Drive URL first');
-    try {
-      const res = await pullFromDrive(driveConfig.scriptUrl);
-      if (res.data?.items?.length) store.replaceAll(res.data);
-      driveConfig.sheetUrl = res.sheetUrl || driveConfig.sheetUrl;
-      driveConfig.excelDownloadUrl = res.excelDownloadUrl || driveConfig.excelDownloadUrl;
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-      showToast('Pulled latest stock');
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  document.getElementById('syncPushBtn').addEventListener('click', async () => {
-    if (!driveConfig.scriptUrl) return showToast('Connect Drive URL first');
-    try {
-      const res = await pushToDrive(driveConfig.scriptUrl, store.state);
-      driveConfig.sheetUrl = res.sheetUrl || driveConfig.sheetUrl;
-      driveConfig.excelDownloadUrl = res.excelDownloadUrl || driveConfig.excelDownloadUrl;
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-      showToast('Synced to Google Drive');
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  document.getElementById('saveExcelToDriveBtn').addEventListener('click', async () => {
-    if (!driveConfig.scriptUrl) return showToast('Connect Drive URL first');
-    showToast('Saving .xlsx to Drive...');
-    try {
-      const res = await saveExcelBackupToDrive(driveConfig.scriptUrl, store.state);
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-      showToast(`Saved ${res.backupFileName || '.xlsx'} to Drive`);
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  document.getElementById('copyTeamLinkBtn').addEventListener('click', async () => {
-    if (!driveConfig.scriptUrl) return showToast('Connect Drive URL first');
-    const link = buildTeamShareLink(driveConfig.scriptUrl);
-    try {
-      await navigator.clipboard.writeText(link);
-      showToast('Team link copied');
-    } catch (_) {
-      prompt('Copy team link:', link);
-    }
   });
 
   // Mobile Nav
@@ -798,22 +709,18 @@ function bindEvents() {
 // ==================== BOOT ====================
 store.subscribe(() => {
   renderAll();
-  scheduleAutoSync();
+  scheduleAutoPush();
 });
 
 initPWA();
 bindEvents();
 renderAll();
 
-if (driveConfig.scriptUrl) {
-  pullFromDrive(driveConfig.scriptUrl)
-    .then((res) => {
-      if (res.data?.items?.length) store.replaceAll(res.data);
-      driveConfig.sheetUrl = res.sheetUrl || driveConfig.sheetUrl;
-      driveConfig.excelDownloadUrl = res.excelDownloadUrl || driveConfig.excelDownloadUrl;
-      driveConfig.lastSyncedAt = new Date().toLocaleTimeString();
-      saveDriveConfig(driveConfig);
-      renderDriveStatus();
-    })
-    .catch(() => {});
+// Automatic background pull on launch, tab focus, and every 30 seconds
+if (syncUrl) {
+  autoPullLatest();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') autoPullLatest();
+  });
+  setInterval(autoPullLatest, 30000);
 }

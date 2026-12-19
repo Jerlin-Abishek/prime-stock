@@ -1,26 +1,24 @@
 /**
- * Prime Stock — Free Google Drive & Google Sheets Sync Script
- * ===========================================================
- * HOW TO SETUP (3 Minutes):
- * 1. Create a new Google Sheet in your Google Drive (name it: "Prime Stock Inventory").
- * 2. Share that Google Sheet with your teammates' Gmail addresses (Editor access).
- * 3. In the Google Sheet menu, click: Extensions -> Apps Script.
- * 4. Delete any existing code in Code.gs and paste THIS entire file.
- * 5. Click Save (Ctrl+S), then click Deploy -> New deployment.
- * 6. Select Type: "Web app"
- *    - Execute as: "Me"
- *    - Who has access: "Anyone" (or "Anyone with Google account")
- * 7. Click Deploy, Authorize permissions, and copy the Web App URL.
- * 8. Paste that Web App URL inside Prime Stock -> "Team & Google Drive".
+ * Prime Stock — Automatic Google Drive Sync & Live Excel (.xlsx) Saver
+ * Target Google Drive Folder ID: 1S8Ikg5B4Kbo6ZWA3UluzIfxjbJ3i2Loh
  *
- * That's it! All teammates can now sync live and save/download Excel (.xlsx) in Google Drive.
+ * ONE-TIME DEPLOY (1 Minute):
+ * 1. Create a Google Sheet inside your Drive folder (or anywhere in your Drive).
+ * 2. Open Extensions -> Apps Script, replace Code.gs with this file, and Save.
+ * 3. Click Deploy -> New deployment -> Web app:
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 4. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
+ *    and paste it into DEFAULT_DRIVE_SCRIPT_URL in js/driveSync.js.
  */
+
+const TARGET_FOLDER_ID = '1S8Ikg5B4Kbo6ZWA3UluzIfxjbJ3i2Loh';
+const EXCEL_FILENAME = 'Prime_Stock_Live.xlsx';
 
 const SHEET_STOCK = 'All_Stock';
 const SHEET_PARTS = 'Combined_Parts_Inside';
 const SHEET_HISTORY = 'Movement_History';
 const SHEET_TEAM = 'Team_Members';
-const BACKUP_FOLDER_NAME = 'Prime_Stock_Excel_Backups';
 
 function ensureSheets_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -60,20 +58,17 @@ function ensureSheets_() {
 
   configs.forEach(function (cfg) {
     let sh = ss.getSheetByName(cfg.name);
-    if (!sh) {
-      sh = ss.insertSheet(cfg.name);
-    }
+    if (!sh) sh = ss.insertSheet(cfg.name);
     if (sh.getLastRow() === 0) {
       sh.getRange(1, 1, 1, cfg.headers.length).setValues([cfg.headers]);
       sh.getRange(1, 1, 1, cfg.headers.length)
         .setFontWeight('bold')
-        .setBackground('#4f46e5')
+        .setBackground('#0f172a')
         .setFontColor('#ffffff');
       sh.setFrozenRows(1);
     }
   });
 
-  // Remove default empty "Sheet1" if other sheets exist
   const defaultSheet = ss.getSheetByName('Sheet1');
   if (defaultSheet && ss.getSheets().length > 1 && defaultSheet.getLastRow() === 0) {
     ss.deleteSheet(defaultSheet);
@@ -91,21 +86,9 @@ function jsonResponse_(obj) {
 function doGet(e) {
   try {
     const ss = ensureSheets_();
-    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
-
-    if (action === 'excelUrl') {
-      return jsonResponse_({
-        ok: true,
-        sheetUrl: ss.getUrl(),
-        excelDownloadUrl: 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx'
-      });
-    }
-
     const data = readAllData_(ss);
     return jsonResponse_({
       ok: true,
-      sheetUrl: ss.getUrl(),
-      excelDownloadUrl: 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
       syncedAt: new Date().toISOString(),
       data: data
     });
@@ -118,36 +101,16 @@ function doPost(e) {
   try {
     const ss = ensureSheets_();
     const payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
-    const action = payload.action || 'push';
 
-    if (action === 'push' || action === 'saveExcelBackup') {
-      if (payload.data) {
-        writeAllData_(ss, payload.data);
-        if (Array.isArray(payload.data.teamEmails) && payload.data.teamEmails.length > 0) {
-          shareFileWithTeam_(ss.getId(), payload.data.teamEmails);
-        }
-      }
-    }
-
-    if (action === 'saveExcelBackup') {
-      const backupInfo = saveExcelSnapshotToDrive_(ss, (payload.data && payload.data.teamEmails) || []);
-      return jsonResponse_({
-        ok: true,
-        action: 'saveExcelBackup',
-        sheetUrl: ss.getUrl(),
-        excelDownloadUrl: 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
-        backupFileUrl: backupInfo.url,
-        backupFileName: backupInfo.name,
-        folderUrl: backupInfo.folderUrl,
-        syncedAt: new Date().toISOString()
-      });
+    if (payload.data) {
+      writeAllData_(ss, payload.data);
+      const emails = Array.isArray(payload.data.teamEmails) ? payload.data.teamEmails : [];
+      shareWithTeam_(ss.getId(), emails);
+      updateLiveExcelInFolder_(ss, emails);
     }
 
     return jsonResponse_({
       ok: true,
-      action: 'push',
-      sheetUrl: ss.getUrl(),
-      excelDownloadUrl: 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
       syncedAt: new Date().toISOString()
     });
   } catch (err) {
@@ -253,7 +216,6 @@ function writeAllData_(ss, data) {
   const movements = Array.isArray(data.movements) ? data.movements : [];
   const teamEmails = Array.isArray(data.teamEmails) ? data.teamEmails : [];
 
-  // 1. Write All_Stock
   clearDataRows_(stockSheet);
   const stockValues = [];
   const partValues = [];
@@ -261,7 +223,7 @@ function writeAllData_(ss, data) {
   items.forEach(function (it) {
     const parts = Array.isArray(it.installedParts) ? it.installedParts : [];
     const summary = parts.map(function (p) {
-      return p.name + ' (' + p.serialNumber + ')';
+      return p.name + (p.serialNumber ? ' (' + p.serialNumber + ')' : '');
     }).join(' | ');
 
     stockValues.push([
@@ -306,13 +268,11 @@ function writeAllData_(ss, data) {
     stockSheet.getRange(2, 1, stockValues.length, 14).setValues(stockValues);
   }
 
-  // 2. Write Combined_Parts_Inside
   clearDataRows_(partsSheet);
   if (partValues.length > 0) {
     partsSheet.getRange(2, 1, partValues.length, 15).setValues(partValues);
   }
 
-  // 3. Write Movement_History
   clearDataRows_(historySheet);
   const histValues = movements.map(function (m) {
     return [
@@ -334,9 +294,8 @@ function writeAllData_(ss, data) {
     historySheet.getRange(2, 1, histValues.length, 12).setValues(histValues);
   }
 
-  // 4. Write Team_Members
   clearDataRows_(teamSheet);
-  const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+  const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd-MM-yyyy HH:mm');
   const teamValues = teamEmails.map(function (email) {
     return [email, 'Editor', nowStr];
   });
@@ -354,52 +313,50 @@ function clearDataRows_(sheet) {
   }
 }
 
-function shareFileWithTeam_(fileId, emails) {
+function shareWithTeam_(sheetId, emails) {
+  if (!emails || !emails.length) return;
   try {
-    const file = DriveApp.getFileById(fileId);
-    const existingEditors = file.getEditors().map(function (u) {
-      return u.getEmail().toLowerCase();
-    });
+    const sheetFile = DriveApp.getFileById(sheetId);
+    const folder = DriveApp.getFolderById(TARGET_FOLDER_ID);
+    const sheetEditors = sheetFile.getEditors().map(function (u) { return u.getEmail().toLowerCase(); });
+    const folderEditors = folder.getEditors().map(function (u) { return u.getEmail().toLowerCase(); });
+
     emails.forEach(function (email) {
       const clean = String(email || '').trim().toLowerCase();
-      if (clean && clean.indexOf('@') > 0 && existingEditors.indexOf(clean) === -1) {
-        try {
-          file.addEditor(clean);
-        } catch (ignore) {}
-      }
+      if (!clean || clean.indexOf('@') < 1) return;
+      try {
+        if (sheetEditors.indexOf(clean) === -1) sheetFile.addEditor(clean);
+      } catch (ignore) {}
+      try {
+        if (folderEditors.indexOf(clean) === -1) folder.addEditor(clean);
+      } catch (ignore) {}
     });
   } catch (ignore) {}
 }
 
-function saveExcelSnapshotToDrive_(ss, teamEmails) {
-  const folders = DriveApp.getFoldersByName(BACKUP_FOLDER_NAME);
-  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(BACKUP_FOLDER_NAME);
-
-  // Share backup folder with team Gmails
-  if (Array.isArray(teamEmails) && teamEmails.length > 0) {
-    teamEmails.forEach(function (email) {
-      const clean = String(email || '').trim().toLowerCase();
-      if (clean && clean.indexOf('@') > 0) {
-        try {
-          folder.addEditor(clean);
-        } catch (ignore) {}
-      }
+function updateLiveExcelInFolder_(ss, emails) {
+  try {
+    const folder = DriveApp.getFolderById(TARGET_FOLDER_ID);
+    const exportUrl = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx';
+    const response = UrlFetchApp.fetch(exportUrl, {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
     });
-  }
+    const blob = response.getBlob().setName(EXCEL_FILENAME);
 
-  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm');
-  const fileName = 'Prime_Stock_' + stamp + '.xlsx';
-  const exportUrl = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx';
-  const response = UrlFetchApp.fetch(exportUrl, {
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
-  });
-  const blob = response.getBlob().setName(fileName);
-  const file = folder.createFile(blob);
+    // Replace existing live Excel file in the target Drive folder so no duplicates pile up
+    const existing = folder.getFilesByName(EXCEL_FILENAME);
+    while (existing.hasNext()) {
+      existing.next().setTrashed(true);
+    }
 
-  return {
-    name: fileName,
-    url: file.getUrl(),
-    folderUrl: folder.getUrl()
-  };
+    const savedFile = folder.createFile(blob);
+    if (emails && emails.length) {
+      emails.forEach(function (email) {
+        const clean = String(email || '').trim().toLowerCase();
+        if (clean && clean.indexOf('@') > 0) {
+          try { savedFile.addEditor(clean); } catch (ignore) {}
+        }
+      });
+    }
+  } catch (ignore) {}
 }
-
