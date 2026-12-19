@@ -1,0 +1,456 @@
+// Preloaded Real Inventory Data — Date: 19-12-2026 | Name: Karthik
+// Source: Workin Spares + Faulty sheets
+
+const DEFAULT_DATE = '19-12-2026';
+const DEFAULT_BY = 'Karthik';
+
+// Compact tuple format: [rack, name, tag, serial, qtyRaw]
+const WORKING_SPARES_RAW = [
+  // RACK A
+  ['RACK A 1', 'DP2K 20C COVER', 'PROJECTOR BARCO', '', '2 NOS'],
+  ['RACK A 2', 'CINEMA CONTROLLER BOARD S SERIES', 'PROJECTOR BARCO', '9731024684', '1'],
+  ['RACK A 2', 'DP2K LENS HOLDER', 'PROJECTOR BARCO', '966903814', '1'],
+  ['RACK A 2', 'DP2K 10S AXIAL 120*120 FAN', 'PROJECTOR BARCO', '1266388', '10'],
+  ['RACK A 2', 'DP2K 10S A/C LAMP FAN', 'PROJECTOR BARCO', '1264855', '2'],
+  ['RACK A 2', 'DP2K 10S LAML ASS SUPP EXT', 'PROJECTOR BARCO', '1076803', '1'],
+  ['RACK A 2', 'DP2K 10S S2 SH SAF SW', 'PROJECTOR BARCO', '1261192', '1'],
+  ['RACK A 2', 'DP XXXX WARNING', 'PROJECTOR BARCO', '1225308', '1'],
+  ['RACK A 2', 'NOTCH FILTER DP2K 10S', 'PROJECTOR BARCO', '9711623085', '1 SET'],
+  ['RACK A 2', 'DP2K 10S AXIAL 60*60 FAN', 'PROJECTOR BARCO', '1236920', '5'],
+  ['RACK A 3', 'DP2K 10S BACKPLANE', 'PROJECTOR BARCO', '9730551218', '1'],
+  ['RACK A 3', 'DP2K 10S LENSES', 'PROJECTOR BARCO', '', '1 SET'],
+  ['RACK A 3', 'DP2K 10S FILTER', 'PROJECTOR BARCO', '', '12 SET'],
+  ['RACK A 3', 'DP2K 10S PRISM ASS', 'PROJECTOR BARCO', '2530737682', '1'],
+  ['RACK A 4', 'PIXPLUS PROUCHER', 'AUTOMATION', '', '1'],
+
+  // RACK B
+  ['RACK B 1', 'COOLENT OIL', 'PROJECTOR BARCO', '', '6'],
+  ['RACK B 1', 'ICP D', 'PROJECTOR BARCO', '2530780508', '1'],
+  ['RACK B 2', 'DP2K 10S BACKPLANE', 'PROJECTOR BARCO', '9730769717', '1'],
+  ['RACK B 2', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '2530851128', '1'],
+  ['RACK B 2', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '2530737685', '1'],
+  ['RACK B 2', 'ASSEM CONDUCTOR BOX', 'PROJECTOR BARCO', '', '3'],
+  ['RACK B 3', 'DP2K 10S BACKPLANE', 'PROJECTOR BARCO', '9730769769', '1'],
+  ['RACK B 3', 'DP2K 10S BACKPLANE', 'PROJECTOR BARCO', '9730769693', '1'],
+  ['RACK B 4', 'DP2K 10S BACKPLANE', 'PROJECTOR BARCO', '9730778402', '1'],
+  ['RACK B 4', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '2530819666', '1'],
+  ['RACK B 4', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '2530851129', '1'],
+  ['RACK B 5', 'CONDUCTOR BOX NEW', 'AUTOMATION', '', '15'],
+
+  // RACK C
+  ['RACK C 4', 'NEC LAMP OLD', 'PROJECTOR NEC', '', '2'],
+  ['RACK C 4', 'PANASONOIC LAMP OLD', 'PROJECTOR PANASONIC', '', '2'],
+  ['RACK C 4', 'PANASONIC PROJECTOR PT DW6300ELS', 'PROJECTOR PANASONIC', '', '1'],
+  ['RACK C 3', 'PANASONIC PROJECTOR PT DW6300ELS', 'PROJECTOR PANASONIC', '', '6'],
+  ['RACK C 2', 'CHRISTIE ENGINE', 'PROJECTOR CHRISTIE', '000-100616-01', '1'],
+  ['RACK C 2', 'DP2K 10S REFLECTOR', 'PROJECTOR BARCO', '', '1'],
+  ['RACK C 2', 'BARCO ICMP', 'PROJECTOR BARCO', '9731479118', '1'],
+  ['RACK C 2', 'CINEMA CONTROLLER BOARD S SERIES', 'PROJECTOR BARCO', '9731024755', '1'],
+  ['RACK C 2', 'BARCO 10 S FILTER SET', 'PROJECTOR BARCO', '', '3'],
+  ['RACK C 1', 'DP2K XXB LPS', 'PROJECTOR BARCO', '6821924308', '1'],
+  ['RACK C 1', 'DP2K XXB LPS', 'PROJECTOR BARCO', '6821908927', '1'],
+  ['RACK C 1', 'DP2K XXB LPS', 'PROJECTOR BARCO', '6821892297', '1'],
+
+  // RACK D
+  ['RACK D 1', '3D GLASSES OLD', '3D GLASS', '', '9 BOX'],
+  ['RACK D 1', 'COLOUR METER', 'PROJECTOR', '', '1'],
+  ['RACK D 2', 'PANASONIC PROJECTOR', 'PROJECTOR PANASONIC', '', '1'],
+  ['RACK D 2', 'MOUSE', 'CPU', '', '3'],
+  ['RACK D 2', 'DOLBY CONFERENCE DEVICE', 'DOLBY', '', '1'],
+  ['RACK D 2', 'POS MACHINE', 'OTHER', '', '1'],
+  ['RACK D 2', 'LAUREL ELECTRONIC-FW-7525C', 'NETWORK', 'LR201610008508', '4'],
+  ['RACK D 3', 'POWER CABLE WITH JUNCTION BOX', 'WIRES', '', '1'],
+  ['RACK D 3', '1.5 SQ MM CABLE USED', 'WIRES', '', '1/2 COIL BOTH'],
+  ['RACK D 3', '1 SQ MM CABLE USED', 'WIRES', '', '1/2 COIL BOTH'],
+  ['RACK D 3', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '9601409326', '1'],
+  ['RACK D 3', 'DP2K PRISM ASSEM', 'PROJECTOR BARCO', '9601502021', '1'],
+  ['RACK D 4', 'USHIO LAMP BOX EMPTY', 'LAMP', '', '5'],
+  ['RACK D 4', 'BARCO 10S REFLECTOR', 'PROJECTOR BARCO', '', '1'],
+  ['RACK D 4', 'PACKING ROPE', 'PACKING TOOL', '', '1'],
+  ['RACK D 4', 'BELDON 4CORE CABLE', 'AUDIO WIRES', '8723', '1'],
+  ['RACK D 4', 'HARD DISK HGST 2 TB', 'QUBE SERVER', 'P6GZNGGP', '1'],
+  ['RACK D 4', 'HGST 2TB', 'QUBE SERVER', 'YGK4Z6NA', '1'],
+  ['RACK D 4', 'HGST 2TB', 'QUBE SERVER', 'P6HO220P', '1'],
+  ['RACK D 4', 'HARD DISK SEAGATE', 'QUBE SERVER', 'Z1E5NZ7U', '1'],
+  ['RACK D 4', 'SEAGATE', 'QUBE SERVER', 'Z340PT1X', '1'],
+  ['RACK D 4', 'SEAGATE', 'QUBE SERVER', 'Z31E5NVVU', '1'],
+  ['RACK D 4', 'HARD DISK KRYSTA 1 TB', 'QUBE SERVER', 'K1T45334', '1'],
+  ['RACK D 4', 'SEAGATE 2TB', 'QUBE SERVER', 'Z4Z32ABE', '1'],
+  ['RACK D 4', 'SEAGATE 2TB', 'QUBE SERVER', 'Z4230PKJ', '1'],
+  ['RACK D 5', 'CHRISTIE X COVER', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK D 5', 'MIC CABLES', 'AUDIO WIRES', '', '2 SET'],
+  ['RACK D 5', 'EXIT LIGHT SAMPLES', 'LIGHTS', '', '2'],
+  ['RACK D 5', 'RUBBER SHEET', 'OTHER', '', '2 METER'],
+  ['RACK D 5', '3/4 INCH FLEXIBLE HOSE', 'WIRE MATERIAL', '', '2 COIL'],
+  ['RACK D 5', '1/2 INCH FLEXIBLE HOSE', 'WIRE MATERIAL', '', '1/2 COIL'],
+
+  // RACK E
+  ['RACK E 1', 'SPEAKER CABLE 2 CORE', 'AUDIO WIRES', '', '5 COIL'],
+  ['RACK E 2', 'PROJECTOR STAND', 'PROJECTOR', '', '1'],
+  ['RACK E 2', 'COLD MIRROR 10S', 'PROJECTOR BARCO', '', '2'],
+  ['RACK E 2', 'NOTCH FILTER 10 S', 'PROJECTOR BARCO', '', '2'],
+  ['RACK E 3', 'TOUCH PANEL CHRISTIE', 'PROJECTOR CHRISTIE', 'HMA0602219', '1'],
+  ['RACK E 3', 'DP2K 10S LAMP HOUSE', 'PROJECTOR BARCO', '961-1122066', '1'],
+  ['RACK E 3', 'DPAK 10S LAMP HOUSE', 'PROJECTOR BARCO', '961-1129989', '1'],
+  ['RACK E 4', 'LPS WORKING', 'PROJECTOR BARCO', '6820800114', '1'],
+  ['RACK E 4', 'CHRISTIE X LENS HOLDER', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK E 4', 'CHRISTIE X REFLECTOR', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK E 4', 'CHRISTIE X IOS FULL SET', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK E 4', 'QUBE IMB FACE PLATE', 'QUBE SERVER', '', '2'],
+  ['RACK E 4', 'GDC SR 1000 FACEPLATE CHRISTIE', 'GDC SERVER', '', '1'],
+  ['RACK E 4', 'CHRISTIE ICP PLATE', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK E 4', 'DOREMI IMB FACE PLATE', 'DOLBY', '', '2'],
+  ['RACK E 5', 'CONDUCTOR BOX OLD', 'AUTOMATION', '', '12'],
+
+  // RACK F
+  ['RACK F 1', 'WB RED HARD DISK 1TB', 'SERVER DISK', 'WT1A19FL65D', '1'],
+  ['RACK F 1', 'WB RED HARD DISK 1TB', 'SERVER DISK', 'WXS1A2915C51', '1'],
+  ['RACK F 1', 'WB RED HARD DISK 1TB', 'SERVER DISK', 'WXQ1A588781X', '1'],
+  ['RACK F 1', 'WB RED HARD DISK 1TB', 'SERVER DISK', 'WXQ1A58P5VX6', '1'],
+  ['RACK F 1', 'WB RED HARD DISK 1TB', 'SERVER DISK', 'WXS1A2915TCE', '1'],
+  ['RACK F 1', 'SEAGATE HARD DISK 1 TB', 'SERVER DISK', '9XG9V6YB', '1'],
+  ['RACK F 1', 'SEAGATE 1 TB', 'SERVER DISK', '9XG524S1', '1'],
+  ['RACK F 1', 'SEAGATE 1 TB', 'SERVER DISK', '9XG6OFE3', '1'],
+  ['RACK F 2', 'CHRISTIE EVB BOARD', 'PROJECTOR CHRISTIE', 'P1547000141', '1'],
+  ['RACK F 2', 'HEAT GUN', 'ELECTRICAL TOOL', '', '1'],
+  ['RACK F 2', 'PPR 1007 AUTOMATION DEVICE', 'AUTOMATION', '', '11'],
+  ['RACK F 2', 'DPA 4.2 AMPLIFIER', 'AUDIO', '', '1'],
+  ['RACK F 2', 'RACK MOUNT AUTOAMTION 1 NOS(WITHOUT BOARD)', 'AUTOMATION', '', '1'],
+  ['RACK F 3', 'PPR 3007 AUTOMATION DEVICE', 'AUTOMATION', '', '13'],
+  ['RACK F 3', 'PPR 1007 AUTOMATION DEVICE WITHOUT NUMBER', 'AUTOMATION', '', '7'],
+  ['RACK F 3', 'PPR 2007 AUTOMATION DEVICE', 'AUTOMATION', '', '1'],
+  ['RACK F 3', 'FISHER', 'ELECTRICAL TOOL', '', '1'],
+  ['RACK F 3', '12A CONDUCTOR', 'AUTOMATION', '', '6 NOS'],
+  ['RACK F 3', 'TOGGLE SWITCH', 'AUTOMATION', '', '19'],
+  ['RACK F 3', 'HDMI TO HDMI AUDIO CONVERTER', 'AUDIO', '', '1'],
+  ['RACK F 4', 'PRIME PIX TAPE', 'TAPE', '', '51'],
+  ['RACK F 4', 'POWER CABLES', 'WIRES', '', '1 BOX'],
+  ['RACK F 4', 'SPG C SERIES', 'PROJECTOR BARCO', '979055739', '1'],
+  ['RACK F 4', 'BARCO KEYPAD B SERIES', 'PROJECTOR BARCO', '9692225194', '1'],
+  ['RACK F 4', 'NEC 900 FILTER SET', 'PROJECTOR NEC', '', '1'],
+  ['RACK F 4', 'CHARGER CABLE AND SET 12V,5V', 'WIRES', '', '1 BOX'],
+  ['RACK F 4', 'CHRISTIE X ENGINE', 'PROJECTOR CHRISTIE', '', '1'],
+  ['RACK F 4', 'CONDUCTOR BOX WHITE', 'AUTOMATION', '', '1'],
+  ['RACK F 5', 'CONDUCTOR BOX NEW', 'AUTOMATION', '', '20'],
+
+  // RACK G
+  ['RACK G 5', 'CONDUCTOR BOX NEW', 'AUTOMATION', '', '9'],
+  ['RACK G 4', 'U TYPE LEG', 'AUTOMATION', '', '1 SET'],
+  ['RACK G 4', 'SOLDERING GUN', 'AUDIO KIT', '', '1'],
+  ['RACK G 4', 'LW8103 SPEAKER GROSS OVER BOARD', 'AUDIO', '', '1'],
+  ['RACK G 4', '6 REALAY AUTOMATION PCB', 'AUTOMATION', '', '1'],
+  ['RACK G 4', 'TAGS', 'AUDIO', '', '2'],
+  ['RACK G 4', 'CABLE SET', 'WIRES', '', '1'],
+  ['RACK G 4', 'AUTOMATION TESTING BOARD', 'AUTOMATION', '', '1'],
+  ['RACK G 3', 'CABLES AND SPOT LIGHT', 'LIGHTS AND WIRES', '', '2 NOS'],
+  ['RACK G 3', '1 SQ MM CABLE USED', 'WIRES', '', '30 METER'],
+  ['RACK G 3', 'NEC LAMP OLD', 'PROJECTOR NEC', '', '2'],
+  ['RACK G 3', 'SPOT LIGHT', 'LIGHTS', '', '4'],
+  ['RACK G 2', 'STRIP LIGHT', 'LIGHTS', '', '1/2 ROLL'],
+  ['RACK G 2', '18 MODULAR PLATE', 'ELECTRICAL', '', '2'],
+  ['RACK G 2', '16A SOCKET', 'ELECTRICAL', '', '2'],
+  ['RACK G 2', '16A SWITCH', 'ELECTRICAL', '', '18'],
+  ['RACK G 2', 'SWITCH DUMMY', 'ELECTRICAL', '', '9'],
+  ['RACK G 3', 'PPR 3007 AUTOMATION DEVICE', 'AUTOMATION', '', '2'],
+  ['RACK G 1', 'MIC SET', 'AUDIO', '', '1'],
+
+  // RACK H
+  ['RACK H 1', 'PACKING ROLE', 'PACKING TOOL', '', '1'],
+  ['RACK H 2', 'DRILLING MACHINE', 'ELECTRICAL TOOL', '', '1'],
+  ['RACK H 3', 'LAMP HOUSE REMOVED FROM 20C HYDERABAD', 'PROJECTOR BARCO', '', '1'],
+  ['RACK H 3', 'LAMP HOUSE REMOVED FROM AGS PROJECTOR', 'PROJECTOR BARCO', '', '1'],
+  ['RACK H 3', 'PACKING MACHINE', 'PACKING TOOL', '', '1'],
+  ['RACK H 4', 'PACKING TOOLS', 'PACKING TOOL', '', '1'],
+  ['RACK H 4', 'HEAT SINK', 'AUTOMATION', '', '8'],
+  ['RACK H 4', 'PROJECTOR STAND', 'HOME CINEMA', '', '1'],
+  ['RACK H 4', 'MOVIE INGEST BOX', 'OTHER', '', '1 SET'],
+  ['RACK H 5', 'KEYPAD FAULTY', 'PROJECTOR', '', '1'],
+  ['RACK H 5', 'SCREWS', 'ELECTRICAL TOOL', '', '1 BOX'],
+  ['RACK H 5', 'NEUTRIX XLR MALE', 'AUDIO', '', '8'],
+  ['RACK H 5', 'NEUTRIX XLR FEMALE', 'AUDIO', '', '2'],
+  ['RACK H 5', 'SPEAK ON CONNECTOR', 'AUDIO', '', '12'],
+
+  // UPPER SLAP
+  ['UPPER SLAP', '2007 AUTOMATION BOX', 'AUTOMATION', '', '14'],
+  ['UPPER SLAP', 'VIJAYPARK AUTOMATION BOX', 'AUTOMATION', '', '4'],
+  ['UPPER SLAP', '3000 W DHP/LOFR', 'PROJECTOR BARCO', 'FG8YZQ588', '1'],
+  ['UPPER SLAP', 'LAMP HOUSE 19B', 'PROJECTOR BARCO', '30C075814', '1'],
+  ['UPPER SLAP', 'LAMP HOUSE 23B', 'PROJECTOR BARCO', '30C099891', '1'],
+  ['UPPER SLAP', 'LAMP HOUSE 10S', 'PROJECTOR BARCO', '', '1'],
+  ['UPPER SLAP', '3000 W DHP/LOFR', 'PROJECTOR', 'FG8YYQ558', '1'],
+
+  // LOWER SLAP
+  ['L SLAP 1', 'PACKING TAPES', 'PACKING TOOL', '', '1'],
+  ['L SLAP 1', 'POWER BOX', 'WIRES', '', '1'],
+  ['L SLAP 1', 'FAULTY CALIBIRATION MIC', 'AUDIO', '', '1'],
+  ['L SLAP 2', 'RS232', 'AUTOMATION', '', '8'],
+  ['L SLAP 2', 'REALY SOCKET', 'AUTOMATION', '', '10'],
+  ['L SLAP 2', 'COLD MIRROR', 'PROJECTOR BARCO', '', '1'],
+  ['L SLAP 2', 'CONDUCTOR', 'AUTOMATION', '', '1'],
+  ['L SLAP 3', 'PANASONIC LENSES', 'PROJECTOR PANASONIC', '', '4'],
+  ['L SLAP 3', 'PANASONIC REMOTE', 'PROJECTOR PANASONIC', '', '3'],
+  ['L SLAP 3', 'TP LINK MODERM', 'NETWORK', '', '1'],
+  ['L SLAP 3', 'D LINK MODERM DIR-615', 'NETWORK', 'U8HY15007028', '1'],
+  ['L SLAP 3', 'ROPE', 'SCREEN', '', '1'],
+  ['L SLAP 3', 'XBO 2000W', 'PROJECTOR', 'E38KBI898', '1'],
+  ['L SLAP 3', 'DXL 9BAF', 'PROJECTOR', 'ZJ4025P', '1'],
+  ['L SLAP 3', 'DXL 9BAF', 'PROJECTOR', 'TAB875', '1'],
+  ['L SLAP 3', 'SCREWING MACHINE', 'ELECTRICAL TOOL', '', '1'],
+  ['L SLAP 4', 'CONDUCTOR BOX NEW', 'AUTOMATION', '', '3'],
+
+  // HALL RACK 2
+  ['H RACK 2 1', 'LENS MOUNT BARCO C', 'PROJECTOR BARCO', '', '1'],
+  ['H RACK 2 1', 'BARCO TOUCH PAD', 'PROJECTOR BARCO', '9692338349', '1'],
+  ['H RACK 2 1', 'KERALA SCREEN', 'SCREEN', '', '1'],
+  ['H RACK 2 2', 'UGANDA AMPLIFIER', 'AUDIO', '', '3'],
+  ['H RACK 2 3', 'HDR BARCO LENS', 'PROJECTOR BARCO', '9600000017', '1'],
+  ['H RACK 2 4', 'LASER KIT', 'PROJECTOR BARCO', 'APLCS2636033', '1'],
+  ['H RACK 2 5', 'LASER KIT', 'PROJECTOR BARCO', 'APLCS2636036', '1'],
+
+  // HALL RACK 1
+  ['H RACK 1 5', 'CPU EMPTY UNIT', 'CPU', '', '1'],
+  ['H RACK 1 5', 'CHRISTIE COOLENT FAN UNIT', 'PROJECTOR CHRISTIE', '', '1'],
+  ['H RACK 1 5', 'CHRISTIR X BOARD', 'PROJECTOR CHRISTIE', '0940092930C', '1'],
+  ['H RACK 1 5', 'CHRISTIE X ICP BOARD', 'PROJECTOR CHRISTIE', '0937084040C', '1'],
+  ['H RACK 1 5', 'CHRISTIE X FIB BOARD', 'PROJECTOR CHRISTIE', 'E0931000364', '1'],
+  ['H RACK 1 5', 'CHRISTIE X PCM BOARD', 'PROJECTOR CHRISTIE', 'E0940000184', '1'],
+  ['H RACK 1 4', 'LASER KIT', 'PROJECTOR BARCO', 'APLCS2627025', '1'],
+  ['H RACK 1 3', 'LASER KIT', 'PROJECTOR BARCO', 'APLCS2636027', '1'],
+  ['H RACK 1 4', 'UGANDA AMPLIFIER', 'AUDIO', '', '1'],
+  ['H RACK 1 1', 'LW SPEAKER', 'AUDIO', '', '1'],
+
+  // HALL
+  ['HALL', 'UGANTA SHIPMENT PACKED MATERIAL', 'SHIPMENT', '', '1'],
+  ['HALL', 'LW STAGE SPEAKERS', 'AUDIO', '', '3'],
+  ['HALL', 'PPR 1007 PACKING BOX', 'AUTOMATION', '', '450'],
+  ['HALL', 'PPR 3007 PACKING BOX', 'AUTOMATION', '', '75'],
+  ['HALL', 'RECLINER', 'DEMO ROOM', '', '1'],
+  ['HALL', '19B PROJECTOR SHELL', 'PROJECTOR', '', '2'],
+  ['HALL', 'LUMINOUS INVETER FAULTY', 'INVERTER', '', '1'],
+  ['HALL', 'CHRISTIE X SHELL', 'PROJECTOR CHRISTIE', '', '1'],
+  ['HALL', 'AUTOMATION 3007 SPONGE', 'AUTOMATION', '', '62'],
+  ['HALL', 'BUBBLE SHEET', 'PACKING TOOL', '', '2 ROLL'],
+  ['HALL', 'WOODERN PALTE', 'PACKING TOOL', '', '5 NOS'],
+  ['HALL', '23B PROJECTOR WITH ENGINE', 'PROJECTOR BARCO', '1190071831', '1'],
+  ['HALL', 'BARCO PROJECTOR STAND', 'PROJECTOR BARCO', '', '1'],
+  ['HALL', 'LW5115HMF', 'AUDIO', '', '1'],
+  ['HALL', 'LW6109', 'AUDIO', '', '1'],
+  ['HALL', 'LW8003B/LF', 'AUDIO', '', '1'],
+  ['HALL', 'LW8003B/HF', 'AUDIO', '', '1'],
+  ['HALL', 'LW5115', 'AUDIO', '', '1'],
+  ['HALL', 'WOODWOOL', 'HOME CINEMA', '', '5'],
+  ['HALL', 'DOOR V RUBBER', 'HOME CINEMA', '', '2'],
+  ['HALL', 'LW 7015V2', 'AUDIO', '', '1'],
+
+  // RACK I
+  ['RACK I 1', 'FOCUS LIGHT', 'LIGHTS', '', '2 NOS'],
+  ['RACK I 2', 'SCREWS AND PAINTS', 'ELECTRICAL TOOL', '', '1 BOX'],
+  ['RACK I 2', 'TOOL KIT OLD', 'PROJECTOR', '', '1 BOX'],
+  ['RACK I 2', 'JUNCTION BOX', 'ELECTRICAL', '', '1'],
+  ['RACK I 2', 'JBL DIAPHRAM', 'AUDIO', '34115', '1'],
+  ['RACK I 3', 'SPEAKER WIRE CABLES 7070-7068 (350 METER)', 'AUDIO', '', '1'],
+  ['RACK I 3', 'POWER CABLES', 'CPU AND AUTOMATION', '', '1'],
+  ['RACK I 4', 'EXHAUST FAN', 'PROJECTOR', '', '2'],
+  ['RACK I 4', 'FILTER SETS B SERIES', 'PROJECTOR BARCO', '', '5'],
+  ['RACK I 4', 'HDMI CABLES (7 METER)', 'WIRES', '', '2'],
+  ['RACK I 3', 'PROJECTOR PLATES REMOVED FROM AGS AND HYDERABAD', 'PROJECTOR', '', '2'],
+  ['RACK I 3', 'FILTERS C SERIES BIG', 'PROJECTOR BARCO', '', '17'],
+  ['RACK I 3', 'FILTERS C SERIES SMALL', 'PROJECTOR BARCO', '', '12'],
+  ['RACK I 3', 'FILTERS C SERIES SMALL', 'PROJECTOR BARCO', '', '11'],
+
+  // RACK J
+  ['RACK J 1', 'USHIO LAMP 40 BAF/L USED', 'PROJECTOR', 'CG0913P', '1'],
+  ['RACK J 1', 'WIRES', 'ELECTRICAL', '', '1'],
+  ['RACK J 2', '3D GLASSES SAMPLE', '3D GLASS', '', '1 BOX'],
+  ['RACK J 2', '6 INCH ALUMNIUM FOIL', 'PROJECTOR', '', '1'],
+  ['RACK J 2', 'BARCO KEYPAD B SERIES', 'PROJECTOR BARCO', '9692161554', '1'],
+  ['RACK J 2', 'HDMI SPLITTER', 'AUDIO', '', '1'],
+  ['RACK J 2', 'ANDROID BOX', 'OTHER', '', '2'],
+  ['RACK J 3', 'PACKING ROLL', 'PACKING TOOL', '', '2'],
+  ['RACK J 3', 'CHRISTIE ELCA BOX', 'PROJECTOR CHRISTIE', 'E0933000655', '1'],
+  ['RACK J 3', 'LDM BOX', 'PROJECTOR CHRISTIE', '6820818137', '1'],
+  ['RACK J 3', 'NOTCH AND COILD MIRROR REMOVED FROM 20C', 'PROJECTOR BARCO', '', '1'],
+  ['RACK J 3', 'COLD MIRROR REMOVED AGS PROJECTOR', 'PROJECTOR BARCO', '', '1'],
+  ['RACK J 3', 'GDC STORAGE PSD 3000 WORKING', 'GDC SERVER', '11A21B', '1'],
+  ['RACK J 3', 'LPS REMOVED AGS PROJECTOR', 'PROJECTOR BARCO', '6820027721', '1'],
+  ['RACK J 3', 'LPS REMOVED AGS PROJECTOR', 'PROJECTOR BARCO', '6820887907', '1']
+];
+
+const FAULTY_SPARES_RAW = [
+  ['RACK A 4', 'DELL D075 PC (FAULTY)', 'CPU', '130315', '1'],
+  ['RACK A 4', 'GDC PSD -30-U2 STORAGE(FAULTY)', 'GDC SERVER', 'U20189', '1'],
+  ['RACK A 4', 'QCPD STORAGE(FAULTY)', 'QUBE SERVER', 'QCPD-00793-12-09', '1'],
+  ['RACK A 4', 'DCP 2000 (FAULTY)', 'DOLBY SERVER', '254894', '1'],
+  ['RACK A 4', 'QCPD STORAGE(FAULTY)', 'QUBE SERVER', 'QCPD-01674-04-11', '1'],
+  ['RACK A 4', 'DOLBY DSS200(FAULTY)', 'DOLBY SERVER', 'F5003732', '1'],
+  ['RACK A 4', 'QCPD STORAGE(FAULTY)', 'QUBE SERVER', 'QCPD-00759-11-09', '1'],
+  ['RACK D 2', 'PRINTER', 'OTHER', '', '1'],
+  ['RACK D 4', 'DP2K 19B ENGINE(FAULTY)', 'PROJECTOR BARCO', '9683400117', '1'],
+  ['RACK D 4', 'DP2K C ENGINE( FAULTY) REMOVED LENSES', 'PROJECTOR BARCO', '9680018261', '1'],
+  ['RACK E 3', 'LPS', 'PROJECTOR BARCO', '68215517558', '1'],
+  ['RACK F 2', 'ENIGMA BOARD', 'HDSDI SERVER', '', '1'],
+  ['RACK G 4', 'SMPS FAULTY', 'PROJECTOR BARCO', '16820157622', '1'],
+  ['RACK G 4', 'HDSDI BOARD FAULTY', 'HDSDI SERVER', '9720700339', '1'],
+  ['RACK G 4', 'ICP FAULTY', 'PROJECTOR BARCO', '1841103290C', '1'],
+  ['RACK G 4', 'ENIGMA FAULTY', 'HDSDI SERVER', '2017001760C', '1'],
+  ['RACK G 4', 'HDSDI BOARD FAULTY', 'HDSDI SERVER', '9692427213', '1'],
+  ['RACK G 4', 'HDSDI BOARD FAULTY', 'HDSDI SERVER', '9692428603', '1'],
+  ['RACK G 4', 'ENIGMA FAULTY', 'HDSDI SERVER', '14338414OC', '1'],
+  ['RACK G 4', 'ENIGMA FAULTY', 'HDSDI SERVER', '1104696580C', '1'],
+  ['RACK G 4', 'HDSDI BOARD FAULTY', 'HDSDI SERVER', '9692141263', '1'],
+  ['RACK G 4', 'CINEMA CONTROLLER BOARD C&B FAULTY', 'PROJECTOR BARCO', '9692324919', '1'],
+  ['RACK G 4', 'CINEMA COMTROLLER BAORD C&B FAULTY', 'PROJECTOR BARCO', '9730197743', '1'],
+  ['RACK G 4', 'ICP FAULTY', 'PROJECTOR BARCO', '1402724850C', '1'],
+  ['RACK G 4', 'GDC SX-3000 IMB FAULTY', 'GDC SERVER', 'A64454', '1'],
+  ['RACK G 4', 'IMS 2000 FAULTY', 'DOLBY SERVER', '317437', '1'],
+  ['RACK G 3', 'SPG C SERIES FAULTY', 'PROJECTOR BARCO', '9709081367', '1'],
+  ['RACK G 3', 'SPG S SERIES FAULTY', 'PROJECTOR BARCO', '9709055944', '1'],
+  ['RACK G 3', 'SPG C SERIES FAULTY', 'PROJECTOR BARCO', '9709047800', '1'],
+  ['RACK G 3', 'NEC LAMP FAULTY', 'PROJECTOR NEC', '', '2'],
+  ['RACK H', 'KEYBAD', 'CPU', '', '1'],
+  ['H RACK 2 1', 'SPG C SERIES FAULTY', 'PROJECTOR BARCO', '9709035605', '1'],
+  ['H RACK 2 1', 'SPG S SERIES', 'PROJECTOR BARCO', '9709055719', '1'],
+  ['H RACK 2 1', 'SPG B SERIES FAULTY', 'PROJECTOR BARCO', '9709000139', '1'],
+  ['H RACK 2 1', 'SPG S SERIES', 'PROJECTOR BARCO', '9709083987', '1'],
+  ['H RACK 2 1', 'BARCO TOUCH PAD (FAULTY)', 'PROJECTOR BARCO', '9692338349', '1'],
+  ['H RACK 1 5', 'CHRISTIR X BOARD (FAULTY)', 'PROJECTOR CHRISTIE', '0940092930C', '1'],
+  ['H RACK 1 5', 'CHRISTIE X ICP BOARD (FAULTY)', 'PROJECTOR CHRISTIE', '0937084040C', '1'],
+  ['H RACK 1 5', 'CHRISTIE X FIB BOARD (FAULTY)', 'PROJECTOR CHRISTIE', 'E0931000364', '1'],
+  ['H RACK 1 5', 'CHRISTIE X PCM BOARD (FAULTY)', 'PROJECTOR CHRISTIE', 'E0940000184', '1'],
+  ['HALL', '19B PROJECTOR ONLY SHELL', 'PROJECTOR BARCO', '', '2'],
+  ['HALL', '23B PROJECTOR WITH ENGINE (FAULTY)', 'PROJECTOR BARCO', '', '1'],
+  ['HALL', 'LUMINOUS INVETER', 'INVERTER', '', '1'],
+  ['RACK I 4', 'FCB FAULTY', 'PROJECTOR BARCO', '9692431882', '1'],
+  ['RACK I 4', 'IMS 2000 FAULTY', 'DOLBY SERVER', '318980', '1'],
+  ['RACK I 4', 'FCB FAULTY', 'PROJECTOR BARCO', '9692034791', '1'],
+  ['RACK I 4', 'CHRISTIE ICP FAULTY', 'PROJECTOR CHRISTIE', '1025293010', '1'],
+  ['RACK I 4', 'ENIGMA FAULTY', 'HDSDI SERVER', '2509488-0003', '1'],
+  ['RACK I 4', 'ENIGMA FAULTY', 'HDSDI SERVER', '1212203660C', '1'],
+  ['RACK I 4', 'CHRISTIE ICP FAULTY', 'PROJECTOR CHRISTIE', '164700439SZ', '1'],
+  ['RACK I 4', 'CHRISTIE PIB BOARD FAULTY', 'PROJECTOR CHRISTIE', '2227900153', '1'],
+  ['RACK I 4', 'GDC IMB FAULTY', 'GDC SERVER', 'A75728', '1'],
+  ['RACK I 4', 'SHOWALT IMB FAULTY', 'DOLBY SERVER', '274635', '1'],
+  ['RACK I 4', 'HDSDI BOARD FAULTY', 'HDSDI SERVER', '9692227595', '1'],
+  ['RACK I 4', 'GDC SX-3000 IMB FAULTY', 'GDC SERVER', 'A37908', '1'],
+  ['RACK I 4', 'ICMP FAULTY', 'BARCO SERVER', '9330457469', '1'],
+  ['RACK I 4', 'GDC SX-3000 IMB FAULTY', 'GDC SERVER', 'A56699', '1'],
+  ['RACK I 4', '10S BACKPLANE FAULTY', 'PROJECTOR BARCO', '9692337318', '1'],
+  ['RACK I 4', 'EXHAUST FAN', 'PROJECTOR', '', '1'],
+  ['RACK J 2', 'XBOX FAULTY', 'OTHER', '', '1'],
+  ['RACK J 2', 'LVPS FAULTY', 'PROJECTOR', 'K14320212', '1'],
+  ['RACK J 3', 'CHRISTIE ELCA BOX (FAULTY)', 'PROJECTOR CHRISTIE', 'E0933000655', '1'],
+  ['RACK J 3', 'LPS FAULTY', 'PROJECTOR BARCO', '7054680624961', '1'],
+  ['RACK J 3', 'LPS FAULTY', 'PROJECTOR', '6820774111', '1'],
+  ['RACK J 3', 'LDM BOX (FAULTY)', 'PROJECTOR CHRISTIE', '6820818137', '1'],
+  ['RACK J 3', 'CHRISTIE BALLAST FAULTY', 'PROJECTOR CHRISTIE', '6P30015FA172', '1'],
+  ['RACK J 3', 'LW AMPLIFIER EK-3500 FAULTY', 'AUDIO', '23Z142', '1'],
+  ['RACK J 3', 'LPS FAULTY', 'PROJECTOR BARCO', '6820666721', '1'],
+  ['RACK D 4', 'PRISM ONLY', 'PROJECTOR', '', '1'],
+  ['RACK J 1', 'AUTOMATION FAULTY BOARD', 'AUTOMATION', '', '2']
+];
+
+function parseQty(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return { qty: 1, unitNote: '' };
+  if (/^\d+$/.test(str)) return { qty: Math.max(1, parseInt(str, 10)), unitNote: '' };
+  const match = str.match(/^(\d+)/);
+  const num = match ? Math.max(1, parseInt(match[1], 10)) : 1;
+  return { qty: num, unitNote: str };
+}
+
+function inferSizeLevel(name) {
+  const n = name.toUpperCase();
+  if (
+    n.includes('PROJECTOR') && !n.includes('STAND') && !n.includes('PLATE') && !n.includes('LAMP') && !n.includes('FILTER') ||
+    n.includes('ENGINE') ||
+    n.includes('SHELL') ||
+    n.includes('AMPLIFIER') ||
+    n.includes('RECLINER') ||
+    n.includes('STORAGE') ||
+    n.includes('DSS200') ||
+    n.includes('DCP 2000') ||
+    n.includes('DELL D075') ||
+    n.includes('INVETER') ||
+    n.includes('SHIPMENT')
+  ) {
+    return 'Big Unit';
+  }
+  if (
+    n.includes('LAMP HOUSE') ||
+    n.includes('PRISM') ||
+    n.includes('LENS') ||
+    n.includes('SPEAKER') ||
+    n.includes('LASER KIT') ||
+    n.includes('AUTOMATION DEVICE') ||
+    n.includes('AUTOMATION BOX') ||
+    n.includes('CONDUCTOR BOX') ||
+    n.includes('STAND') ||
+    n.includes('COVER') ||
+    n.includes('SCREEN') ||
+    n.includes('MODERM') ||
+    n.includes('PRINTER') ||
+    n.includes('DRILLING') ||
+    n.includes('PACKING MACHINE')
+  ) {
+    return 'Medium Component';
+  }
+  return 'Small Part';
+}
+
+function buildRows(rawList, defaultStatus, prefix) {
+  return rawList.map((row, idx) => {
+    const [rack, name, tag, serial, qtyRaw] = row;
+    const { qty, unitNote } = parseQty(qtyRaw);
+    const upperName = name.toUpperCase();
+    const status =
+      defaultStatus === 'Faulty' || upperName.includes('FAULTY')
+        ? 'Faulty'
+        : upperName.includes('SHIPMENT PACKED')
+          ? 'Ready to Ship'
+          : 'Available';
+
+    return {
+      id: `${prefix}-${idx + 1}`,
+      name,
+      serialNumber: String(serial || '').trim().toUpperCase(),
+      sizeLevel: inferSizeLevel(name),
+      category: tag || 'Other',
+      location: 'Godown',
+      rack,
+      quantity: qty,
+      status,
+      lastMovedBy: DEFAULT_BY,
+      updatedAt: DEFAULT_DATE,
+      notes: unitNote ? `Qty: ${unitNote}` : '',
+      installedParts: []
+    };
+  });
+}
+
+export function getInitialStockState() {
+  const working = buildRows(WORKING_SPARES_RAW, 'Available', 'ws');
+  const faulty = buildRows(FAULTY_SPARES_RAW, 'Faulty', 'fl');
+  const allItems = [...working, ...faulty];
+
+  return {
+    items: allItems,
+    movements: [
+      {
+        id: 'mov-init-1',
+        timestamp: DEFAULT_DATE,
+        actionType: 'Stock Loaded',
+        itemName: `Initial Inventory (${working.length} Working Spares + ${faulty.length} Faulty)`,
+        serialNumber: 'ALL',
+        fromLocation: 'Stock Sheet',
+        fromRack: 'Workin Spares & Faulty',
+        toLocation: 'Godown',
+        toRack: 'RACK A to J / HALL / SLAP',
+        quantity: allItems.length,
+        movedBy: DEFAULT_BY,
+        notes: 'Loaded complete existing inventory list'
+      }
+    ],
+    teamEmails: []
+  };
+}
+

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prime Stock" />
+  <title>Prime Stock</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Top Minimal Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-2 truncate">
+          <span class="font-bold text-slate-900 tracking-tight text-sm sm:text-base truncate">Prime Stock</span>
+          <span id="driveStatusDot" title="Local Mode" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="installAppBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          Install App
+        </button>
+        <button id="openDriveModalBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span class="hidden sm:inline">Drive</span>
+        </button>
+        <button id="exportExcelBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Excel</span>
+        </button>
+        <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Minimal 4-Stat Strip -->
+    <section class="grid grid-cols-4 gap-2 sm:gap-3">
+      <button type="button" data-quick-tab="Godown" class="bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl px-3 py-2.5 text-left transition cursor-pointer">
+        <div class="text-[11px] font-medium text-slate-500">Godown</div>
+        <div id="statGodown" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-0.5">0</div>
+      </button>
+      <button type="button" data-quick-tab="Office" class="bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl px-3 py-2.5 text-left transition cursor-pointer">
+        <div class="text-[11px] font-medium text-slate-500">Office</div>
+        <div id="statOffice" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-0.5">0</div>
+      </button>
+      <button type="button" data-quick-tab="ReadyToShip" class="bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl px-3 py-2.5 text-left transition cursor-pointer">
+        <div class="text-[11px] font-medium text-teal-600">Ready</div>
+        <div id="statReady" class="text-xl sm:text-2xl font-bold text-teal-700 tabular-nums mt-0.5">0</div>
+      </button>
+      <button type="button" data-quick-tab="Client" class="bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl px-3 py-2.5 text-left transition cursor-pointer">
+        <div class="text-[11px] font-medium text-slate-500">Client</div>
+        <div id="statClient" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-0.5">0</div>
+      </button>
+    </section>
+
+    <!-- Tabs + Search Row -->
+    <section class="space-y-3">
+      <div class="flex items-center gap-1 overflow-x-auto pb-0.5" id="zoneTabs">
+        <button type="button" data-tab="All" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">All</button>
+        <button type="button" data-tab="Godown" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Godown</button>
+        <button type="button" data-tab="Office" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Office</button>
+        <button type="button" data-tab="ReadyToShip" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Ready to Ship</button>
+        <button type="button" data-tab="Client" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Client</button>
+        <button type="button" data-tab="Faulty" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Faulty</button>
+        <button type="button" data-tab="History" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">History</button>
+      </div>
+
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search item, serial, rack, or part inside unit..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-slate-400" />
+        </div>
+        <select id="sizeFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:border-slate-400">
+          <option value="All">All Sizes</option>
+          <option value="Big Unit">Big Units</option>
+          <option value="Medium Component">Medium</option>
+          <option value="Small Part">Small Parts</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Main List Card -->
+    <section class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div id="inventoryContainer" class="divide-y divide-slate-100"></div>
+      <div id="historyContainer" class="hidden divide-y divide-slate-100"></div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toastBanner" class="hidden fixed bottom-20 md:bottom-5 right-4 z-[80] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium">
+    <span id="toastText"></span>
+  </div>
+
+  <!-- Mobile Bottom Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 grid grid-cols-4">
+    <button type="button" data-mobile-nav="stock" class="mobile-nav-btn flex flex-col items-center py-1 text-[11px] font-medium mobile-nav-active">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+      </svg>
+      Stock
+    </button>
+    <button type="button" data-mobile-nav="add" class="mobile-nav-btn flex flex-col items-center py-1 text-[11px] font-medium mobile-nav-inactive">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+      Add
+    </button>
+    <button type="button" data-mobile-nav="history" class="mobile-nav-btn flex flex-col items-center py-1 text-[11px] font-medium mobile-nav-inactive">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      History
+    </button>
+    <button type="button" data-mobile-nav="drive" class="mobile-nav-btn flex flex-col items-center py-1 text-[11px] font-medium mobile-nav-inactive">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+      </svg>
+      Drive
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: ADD STOCK ==================== -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Material</h3>
+        <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">&times;</button>
+      </div>
+      <div id="addFormError" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs"></div>
+
+      <form id="addItemForm" class="space-y-3">
+        <div>
+          <label for="addName" class="block text-xs font-medium text-slate-600 mb-1">Item Name *</label>
+          <input id="addName" type="text" required placeholder="e.g. Barco Projector / KU SPG Board / Lamp" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="addSerial" class="block text-xs font-medium text-slate-600 mb-1">Serial / Code (optional)</label>
+            <input id="addSerial" type="text" placeholder="e.g. 9731024684" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-slate-400" />
+          </div>
+          <div>
+            <label for="addSizeLevel" class="block text-xs font-medium text-slate-600 mb-1">Size</label>
+            <select id="addSizeLevel" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Big Unit">Big Unit</option>
+              <option value="Medium Component">Medium</option>
+              <option value="Small Part" selected>Small Part</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="addZone" class="block text-xs font-medium text-slate-600 mb-1">Zone</label>
+            <select id="addZone" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Godown">Godown</option>
+              <option value="Office">Office</option>
+              <option value="Client">Client</option>
+            </select>
+          </div>
+          <div>
+            <label for="addStatus" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+            <select id="addStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Available">Available</option>
+              <option value="Ready to Ship">Ready to Ship</option>
+              <option value="Under Repair">Under Repair</option>
+              <option value="Faulty">Faulty</option>
+              <option value="Shipped">Shipped</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label for="addRack" class="block text-xs font-medium text-slate-600 mb-1">Rack / Client Name *</label>
+            <input id="addRack" type="text" required placeholder="Godown Rack A2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-400" />
+          </div>
+          <div>
+            <label for="addQty" class="block text-xs font-medium text-slate-600 mb-1">Qty</label>
+            <input id="addQty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="addCategory" class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+            <select id="addCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Projectors">Projectors</option>
+              <option value="KU / SPG Boards">KU / SPG Boards</option>
+              <option value="Lamps">Lamps</option>
+              <option value="Filters">Filters</option>
+              <option value="Lenses">Lenses</option>
+              <option value="Speakers &amp; Audio">Speakers &amp; Audio</option>
+              <option value="Automation &amp; Servers">Automation &amp; Servers</option>
+              <option value="Cables &amp; Rigging">Cables &amp; Rigging</option>
+              <option value="Small Parts / Consumables">Small Parts</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="addPerson" class="block text-xs font-medium text-slate-600 mb-1">Added By *</label>
+            <input id="addPerson" type="text" required placeholder="e.g. Abishek" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <input id="addNotes" type="text" placeholder="Note (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelAddModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COMBINE / REPLACE PART ==================== -->
+  <div id="combineModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Combine / Replace Part</h3>
+          <p id="combineParentSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeCombineModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Installed Parts -->
+      <div id="installedPartsContainer" class="space-y-1.5"></div>
+
+      <form id="combinePartForm" class="border-t border-slate-100 pt-4 space-y-3.5">
+        <input type="hidden" id="combineParentId" />
+        <div id="combineError" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs"></div>
+
+        <div>
+          <label for="combineSpareSelect" class="block text-xs font-semibold text-slate-700 mb-1">1. Pick good part from Godown / Office *</label>
+          <select id="combineSpareSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"></select>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-700">2. Old faulty part?</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="text-center p-2 rounded-xl border border-slate-200 text-xs cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:bg-slate-900 has-[:checked]:text-white">
+              <input type="radio" name="faultyMode" value="none" checked class="sr-only" />
+              No Faulty Part
+            </label>
+            <label id="existingInstalledRadioCard" class="text-center p-2 rounded-xl border border-slate-200 text-xs cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:bg-slate-900 has-[:checked]:text-white">
+              <input type="radio" name="faultyMode" value="existing_installed" class="sr-only" />
+              Swap Installed
+            </label>
+            <label class="text-center p-2 rounded-xl border border-slate-200 text-xs cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:bg-slate-900 has-[:checked]:text-white">
+              <input type="radio" name="faultyMode" value="new_factory_faulty" class="sr-only" />
+              Log Old Faulty
+            </label>
+          </div>
+
+          <div id="faultyExistingPanel" class="hidden pt-1">
+            <select id="faultyExistingPartSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"></select>
+          </div>
+
+          <div id="faultyNewPanel" class="hidden pt-1 grid grid-cols-2 gap-2">
+            <input id="oldFaultyName" type="text" placeholder="Old faulty part name *" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="oldFaultySerial" type="text" placeholder="Old faulty serial *" class="px-3 py-2 rounded-xl border border-slate-200 text-xs uppercase" />
+          </div>
+
+          <div id="faultyDestinationPanel" class="hidden pt-1 grid grid-cols-3 gap-2">
+            <select id="oldFaultyZone" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+              <option value="Godown">Godown</option>
+              <option value="Office">Office</option>
+            </select>
+            <input id="oldFaultyRack" type="text" value="Godown Faulty Rack" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs" />
+            <select id="oldFaultyStatus" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+              <option value="Faulty">Faulty</option>
+              <option value="Under Repair">Repair</option>
+              <option value="Scrapped / Missing">Scrapped</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="combinePerson" type="text" required placeholder="e.g. Abishek *" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input id="combineDateTime" type="datetime-local" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs tabular-nums" />
+        </div>
+        <input id="combineNotes" type="text" placeholder="Note (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="cancelCombineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Close</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETACH PART ==================== -->
+  <div id="detachModal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-3.5">
+      <h3 class="text-sm font-bold text-slate-900">Remove Part to Stock</h3>
+      <p id="detachPartSubtitle" class="text-xs text-slate-500"></p>
+      <form id="detachForm" class="space-y-2.5">
+        <input type="hidden" id="detachParentId" />
+        <input type="hidden" id="detachPartId" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="detachZone" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+            <option value="Godown">Godown</option>
+            <option value="Office">Office</option>
+          </select>
+          <select id="detachStatus" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+            <option value="Faulty">Faulty</option>
+            <option value="Under Repair">Under Repair</option>
+            <option value="Available">Available</option>
+          </select>
+        </div>
+        <input id="detachRack" type="text" required value="Godown Faulty Rack" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="detachPerson" type="text" required placeholder="e.g. Abishek *" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+          <input id="detachDateTime" type="datetime-local" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs tabular-nums" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="cancelDetachBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Remove</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MOVE / SHIP ==================== -->
+  <div id="moveModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Move / Ship</h3>
+          <p id="moveSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeMoveModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">&times;</button>
+      </div>
+
+      <div id="moveCombinedNotice" class="hidden p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs"></div>
+
+      <form id="moveForm" class="space-y-3">
+        <input type="hidden" id="moveItemId" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="moveToZone" class="block text-xs font-medium text-slate-600 mb-1">To Zone</label>
+            <select id="moveToZone" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Godown">Godown</option>
+              <option value="Office">Office</option>
+              <option value="Client">Client Side</option>
+            </select>
+          </div>
+          <div>
+            <label for="moveToStatus" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+            <select id="moveToStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Available">Available</option>
+              <option value="Ready to Ship">Ready to Ship</option>
+              <option value="Under Repair">Under Repair</option>
+              <option value="Faulty">Faulty</option>
+              <option value="Shipped">Shipped</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label for="moveToRack" id="moveToRackLabel" class="block text-xs font-medium text-slate-600 mb-1">Rack / Client *</label>
+            <input id="moveToRack" type="text" required placeholder="Office Bay 1 / PVR Screen 2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div id="moveQtyWrapper">
+            <label for="moveQty" class="block text-xs font-medium text-slate-600 mb-1">Qty</label>
+            <input id="moveQty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="movePerson" type="text" required placeholder="e.g. Abishek *" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input id="moveDateTime" type="datetime-local" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs tabular-nums" />
+        </div>
+        <input id="moveNotes" type="text" placeholder="Note (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="cancelMoveBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Confirm Move</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT ==================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Edit Item</h3>
+        <button id="closeEditModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">&times;</button>
+      </div>
+      <div id="editError" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs"></div>
+      <form id="editForm" class="space-y-3">
+        <input type="hidden" id="editItemId" />
+        <input id="editName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="editSerial" type="text" placeholder="Serial (optional)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
+          <select id="editSizeLevel" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="Big Unit">Big Unit</option>
+            <option value="Medium Component">Medium</option>
+            <option value="Small Part">Small Part</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="editCategory" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="Projectors">Projectors</option>
+            <option value="KU / SPG Boards">KU / SPG Boards</option>
+            <option value="Lamps">Lamps</option>
+            <option value="Filters">Filters</option>
+            <option value="Lenses">Lenses</option>
+            <option value="Speakers &amp; Audio">Speakers &amp; Audio</option>
+            <option value="Automation &amp; Servers">Automation &amp; Servers</option>
+            <option value="Cables &amp; Rigging">Cables &amp; Rigging</option>
+            <option value="Small Parts / Consumables">Small Parts</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="editStatus" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="Available">Available</option>
+            <option value="Ready to Ship">Ready to Ship</option>
+            <option value="In Use">In Use</option>
+            <option value="Under Repair">Under Repair</option>
+            <option value="Faulty">Faulty</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Scrapped / Missing">Scrapped</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <input id="editRack" type="text" required class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input id="editQty" type="number" min="0" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums" />
+        </div>
+        <input id="editNotes" type="text" placeholder="Note" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        <div class="flex items-center justify-between pt-2">
+          <button id="deleteFromEditBtn" type="button" class="text-xs font-medium text-rose-600 hover:underline cursor-pointer">Delete Item</button>
+          <div class="flex gap-2">
+            <button id="cancelEditBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DRIVE, TEAM GMAIL & EXCEL ==================== -->
+  <div id="driveModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Team Gmail &amp; Google Drive</h3>
+        <button id="closeDriveModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Team Gmails -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-600">Teammates' Gmail IDs</label>
+        <form id="addTeamEmailForm" class="flex gap-2">
+          <input id="teamEmailInput" type="email" required placeholder="teammate@gmail.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+          <button type="submit" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Add</button>
+        </form>
+        <div id="teamEmailList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Drive Sync URL -->
+      <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="driveScriptUrlInput" class="text-xs font-semibold text-slate-600">Google Drive Sync URL</label>
+          <label class="inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer">
+            <input id="autoSyncToggle" type="checkbox" checked class="accent-slate-900" />
+            Auto-sync
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <input id="driveScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+          <button id="saveDriveUrlBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Connect</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="syncPullBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">Pull from Drive</button>
+          <button id="syncPushBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">Push to Drive</button>
+          <button id="saveExcelToDriveBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save .xlsx to Drive</button>
+          <button id="copyTeamLinkBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">Copy Team Link</button>
+        </div>
+
+        <div id="driveLinksBox" class="hidden text-xs flex flex-wrap gap-3 pt-1">
+          <a id="openGoogleSheetLink" href="#" target="_blank" rel="noopener" class="text-indigo-600 font-medium underline">Open Sheet</a>
+          <a id="directDriveExcelLink" href="#" target="_blank" rel="noopener" class="text-emerald-700 font-medium underline">Download Drive .xlsx</a>
+          <span id="lastSyncedLabel" class="text-slate-400"></span>
+        </div>
+      </div>
+
+      <!-- Excel Download -->
+      <div class="border-t border-slate-100 pt-3.5">
+        <button id="modalExportExcelBtn" type="button" class="w-full px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer">
+          Download Full Excel (.xlsx)
+        </button>
+      </div>
+
+      <!-- Setup Guide + Reset -->
+      <details class="text-xs text-slate-500 border-t border-slate-100 pt-3">
+        <summary class="font-medium text-slate-700 cursor-pointer">Setup Google Drive Sync (3 min)</summary>
+        <ol class="list-decimal list-inside space-y-1 pt-2 leading-relaxed">
+          <li>Open <a href="https://sheets.new" target="_blank" rel="noopener" class="text-slate-900 underline">sheets.new</a> &amp; share with teammates' Gmails.</li>
+          <li>Go to <strong>Extensions &rarr; Apps Script</strong>, paste <code>google-apps-script/Code.gs</code>.</li>
+          <li><strong>Deploy &rarr; Web app</strong> (Execute as: Me, Access: Anyone) &amp; paste URL above.</li>
+        </ol>
+      </details>
+
+      <div class="flex justify-end pt-1">
+        <button id="resetDemoBtn" type="button" class="text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Reset Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xs p-5 space-y-3">
+      <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Confirm</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/ui.js"></script>
+</body>
+</html>

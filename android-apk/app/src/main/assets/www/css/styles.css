@@ -1,0 +1,58 @@
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  background-color: #fafafa;
+  color: #0f172a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 72px;
+  }
+}
+
+.pill-active {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.pill-inactive {
+  background-color: transparent;
+  color: #64748b;
+}
+
+.pill-inactive:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.mobile-nav-active {
+  color: #0f172a;
+}
+
+.mobile-nav-inactive {
+  color: #94a3b8;
+}
+
+.modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+}
